@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AI拍卖行 | 生成你的专属卡通肖像</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  background:linear-gradient(180deg,#fef9f4 0%,#fdf2f8 30%,#f5f3ff 60%,#f0f9ff 100%);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.app{width:100%;max-width:420px}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .5s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* 首页 */
+.hero{text-align:center;padding:24px 0}
+.hero-badge{display:inline-block;background:linear-gradient(135deg,#f97316,#ec4899);color:#fff;padding:6px 18px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:16px}
+.hero h1{font-size:34px;font-weight:800;background:linear-gradient(135deg,#f97316 0%,#ec4899 50%,#8b5cf6 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+.hero .sub{font-size:14px;color:#9ca3af;font-weight:500}
+.hero .divider{width:40px;height:3px;background:linear-gradient(90deg,#f97316,#ec4899);border-radius:2px;margin:16px auto}
+.hero .desc{font-size:15px;color:#6b7280;line-height:1.8}
+
+.form-section{margin-top:20px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:700;color:#374151;margin-bottom:8px}
+.field input{width:100%;padding:14px 18px;background:#fff;border:2px solid #e5e7eb;border-radius:14px;color:#1f2937;font-size:16px;font-family:inherit;outline:none;transition:all .2s}
+.field input:focus{border-color:#ec4899;box-shadow:0 0 0 3px rgba(236,72,153,.1)}
+.field input::placeholder{color:#d1d5db}
+
+.emoji-picker{display:flex;gap:8px;flex-wrap:wrap}
+.emoji-btn{width:46px;height:46px;border:2px solid #e5e7eb;background:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:14px;transition:all .2s}
+.emoji-btn.selected{border-color:#ec4899;background:#fdf2f8;transform:scale(1.08)}
+.emoji-hint{font-size:12px;color:#9ca3af;margin-top:6px}
+
+.style-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.style-btn{padding:12px;border:2px solid #e5e7eb;background:#fff;color:#6b7280;font-size:13px;font-weight:600;cursor:pointer;border-radius:12px;transition:all .2s;text-align:center}
+.style-btn.selected{border-color:#8b5cf6;color:#8b5cf6;background:#f5f3ff}
+
+.cta-btn{width:100%;padding:16px;border:none;border-radius:16px;background:linear-gradient(135deg,#f97316,#ec4899,#8b5cf6);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:20px;box-shadow:0 8px 30px rgba(236,72,153,.25);transition:all .2s}
+.cta-btn:active{transform:scale(.97)}
+
+/* 结果 */
+.result-card{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 4px 30px rgba(0,0,0,.06)}
+.avatar-section{background:linear-gradient(135deg,#fdf2f8,#f5f3ff,#f0f9ff);padding:32px 24px;text-align:center;position:relative}
+.avatar-section::after{content:'';position:absolute;bottom:0;left:0;right:0;height:40px;background:linear-gradient(transparent,#fff)}
+.avatar-img{width:180px;height:180px;border-radius:50%;background:#fff;box-shadow:0 8px 40px rgba(0,0,0,.1);margin:0 auto;display:block}
+.avatar-label{font-size:20px;font-weight:800;color:#1f2937;margin-top:16px}
+.avatar-sub{font-size:13px;color:#9ca3af;margin-top:4px}
+
+.info-section{padding:24px}
+.lot{font-size:12px;color:#9ca3af;font-weight:600;letter-spacing:1px;margin-bottom:16px;text-align:center}
+
+.estimate-box{background:linear-gradient(135deg,#fef3c7,#fce7f3,#ede9fe);border-radius:16px;padding:20px;text-align:center;margin-bottom:16px}
+.estimate-label{font-size:11px;color:#9ca3af;font-weight:600;letter-spacing:2px;margin-bottom:6px}
+.estimate-price{font-size:30px;font-weight:900;background:linear-gradient(135deg,#f97316,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.estimate-note{font-size:11px;color:#9ca3af;margin-top:4px}
+
+.desc-text{font-size:14px;color:#6b7280;line-height:1.8;margin-bottom:16px;padding:16px;background:#f9fafb;border-radius:12px}
+
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:20px}
+.tag{padding:4px 12px;background:#f3f4f6;border-radius:20px;font-size:11px;color:#6b7280;font-weight:600}
+
+.btn-row{display:flex;gap:8px}
+.btn{flex:1;padding:12px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .2s;font-family:inherit}
+.btn-pink{background:linear-gradient(135deg,#f97316,#ec4899);color:#fff}
+.btn-purple{background:#f5f3ff;color:#8b5cf6}
+.btn-gray{background:#f3f4f6;color:#6b7280}
+.btn:active{transform:scale(.96)}
+
+.tip{text-align:center;color:#d1d5db;font-size:11px;margin-top:16px}
+
+.loading-screen{text-align:center;padding:60px 20px}
+.loading-screen .spinner{font-size:64px;animation:bounce 0.6s infinite alternate;margin-bottom:16px}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-16px)}}
+.loading-screen p{color:#9ca3af;font-size:15px;font-weight:600}
+.loading-dots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:#d1d5db;animation:dotPulse 1.4s infinite}
+.dot:nth-child(2){animation-delay:.2s;background:#f97316}
+.dot:nth-child(3){animation-delay:.4s;background:#ec4899}
+@keyframes dotPulse{0%,80%,100%{transform:scale(1);opacity:.3}40%{transform:scale(1.5);opacity:1}}
+
+.bottom-info{text-align:center;color:#d1d5db;font-size:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-badge">✨ 爆款预定</div>
+      <h1>AI卡通拍卖行</h1>
+      <div class="sub">生成你的专属卡通肖像</div>
+      <div class="divider"></div>
+      <div class="desc">输入名字 → AI画一个你的卡通小人<br>看看你在苏富比值多少钱 💰</div>
+    </div>
+
+    <div class="form-section">
+      <div class="field">
+        <label>👤 你的名字/昵称</label>
+        <input id="input-name" placeholder="输入名字..." maxlength="20">
+      </div>
+
+      <div class="field">
+        <label>🎨 选3个代表你的Emoji</label>
+        <div class="emoji-picker" id="emoji-picker">
+          <button class="emoji-btn" data-e="🔥">🔥</button><button class="emoji-btn" data-e="🌊">🌊</button>
+          <button class="emoji-btn" data-e="🌙">🌙</button><button class="emoji-btn" data-e="⚡">⚡</button>
+          <button class="emoji-btn" data-e="🌸">🌸</button><button class="emoji-btn" data-e="🖤">🖤</button>
+          <button class="emoji-btn" data-e="🍀">🍀</button><button class="emoji-btn" data-e="💫">💫</button>
+          <button class="emoji-btn" data-e="🎸">🎸</button><button class="emoji-btn" data-e="🐱">🐱</button>
+          <button class="emoji-btn" data-e="🍜">🍜</button><button class="emoji-btn" data-e="🦋">🦋</button>
+        </div>
+        <div class="emoji-hint">已选 <span id="emoji-count" style="color:#ec4899;font-weight:700;">0</span>/3</div>
+      </div>
+
+      <div class="field">
+        <label>🖼️ 风格</label>
+        <div class="style-picker" id="style-picker">
+          <button class="style-btn selected" data-s="lorelei">😊 Memoji风</button>
+          <button class="style-btn" data-s="avataaars">👔 Bitmoji风</button>
+          <button class="style-btn" data-s="croodles">✏️ 涂鸦风</button>
+          <button class="style-btn" data-s="micah">🎨 插画风</button>
+        </div>
+      </div>
+
+      <button class="cta-btn" id="btn-generate">✨ 生成我的卡通肖像</button>
+    </div>
+    <div class="bottom-info">已有 128,937 人生成</div>
+  </div>
+
+  <div class="page" id="page-loading">
+    <div class="loading-screen">
+      <div class="spinner">🎨</div>
+      <p>AI正在画你的卡通小人...</p>
+      <div class="loading-dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-result">
+    <div class="result-card" id="result-content"></div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var selectedEmojis=[],selectedStyle='lorelei';
+
+  // Emoji picker
+  document.querySelectorAll('#emoji-picker .emoji-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var e=this.getAttribute('data-e');
+      if(this.classList.contains('selected')){this.classList.remove('selected');selectedEmojis=selectedEmojis.filter(function(x){return x!==e})}
+      else if(selectedEmojis.length<3){this.classList.add('selected');selectedEmojis.push(e)}
+      document.getElementById('emoji-count').textContent=selectedEmojis.length
+    })
+  });
+
+  // Style picker
+  document.querySelectorAll('#style-picker .style-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('#style-picker .style-btn').forEach(function(b){b.classList.remove('selected')});
+      this.classList.add('selected');selectedStyle=this.getAttribute('data-s')
+    })
+  });
+
+  // Hash function
+  function hash(s){var h=0;for(var i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0}return Math.abs(h)}
+
+  // Emoji -> DiceBear options mapping
+  var emojiOptions={
+    '🔥':{hairColor:['d72421','e85926','f47b20'],skinColor:['f5c6a0','edb98a'],clothingColor:['e53e3e','dd6b20'],backgroundColor:['fef3c7','fee2e2']},
+    '🌊':{hairColor:['2b6cb0','3182ce','00b5d8'],skinColor:['f5c6a0','d4a574'],clothingColor:['2b6cb0','00b5d8'],backgroundColor:['dbeafe','cffafe']},
+    '🌙':{hairColor:['2d3748','4a5568','1a202c'],skinColor:['f5c6a0','ffe0bd'],clothingColor:['553c9a','6b46c1'],backgroundColor:['ede9fe','e0e7ff']},
+    '⚡':{hairColor:['ecc94b','f6e05e','d69e2e'],skinColor:['f5c6a0','ffe0bd'],clothingColor:['d69e2e','ecc94b'],backgroundColor:['fefcbf','fffff0']},
+    '🌸':{hairColor:['d53f8c','ed64a6','f687b3'],skinColor:['ffe0bd','fbb6ce'],clothingColor:['d53f8c','f687b3'],backgroundColor:['fce7f3','fff5f7']},
+    '🖤':{hairColor:['1a202c','2d3748','000000'],skinColor:['f5c6a0','d4a574'],clothingColor:['1a202c','4a5568'],backgroundColor:['e2e8f0','edf2f7']},
+    '🍀':{hairColor:['276749','38a169','2f855a'],skinColor:['f5c6a0','ffe0bd'],clothingColor:['276749','38a169'],backgroundColor:['f0fff4','c6f6d5']},
+    '💫':{hairColor:['805ad5','9f7aea','b794f4'],skinColor:['ffe0bd','f5c6a0'],clothingColor:['805ad5','d6bcfa'],backgroundColor:['faf5ff','ede9fe']},
+    '🎸':{hairColor:['c53030','e53e3e','2d3748'],skinColor:['f5c6a0','d4a574'],clothingColor:['c53030','2d3748'],backgroundColor:['fed7d7','e2e8f0']},
+    '🐱':{hairColor:['d69e2e','ed8936','f6ad55'],skinColor:['ffe0bd','f5c6a0'],clothingColor:['dd6b20','ed8936'],backgroundColor:['fffaf0','fefcbf']},
+    '🍜':{hairColor:['2d3748','4a5568','c05621'],skinColor:['f5c6a0','edb98a'],clothingColor:['c05621','e53e3e'],backgroundColor:['fff5f5','fef3c7']},
+    '🦋':{hairColor:['5a67d8','7f9cf5','00b5d8'],skinColor:['ffe0bd','f5c6a0'],clothingColor:['5a67d8','00b5d8'],backgroundColor:['ebf4ff','e0e7ff']}
+  };
+
+  // Style names mapping
+  var styleNames={
+    lorelei:'Memoji风',avataaars:'Bitmoji风',croodles:'涂鸦风',micah:'插画风'
+  };
+
+  // Pricing
+  var priceBases=[
+    {min:8000,max:35000,note:'基于近期亚洲数字艺术市场走势'},
+    {min:15000,max:60000,note:'参考同类型卡通肖像NFT成交记录'},
+    {min:5000,max:22000,note:'考虑艺术家风格稀缺性溢价'},
+    {min:12000,max:45000,note:'反映藏家对生成艺术的强劲需求'},
+    {min:20000,max:85000,note:'作品在当代艺术史中的潜在地位'},
+    {min:3000,max:18000,note:'估价偏向保守，艺术家刚刚被发现'},
+    {min:25000,max:120000,note:'预留拍场竞价上行空间'},
+    {min:10000,max:50000,note:'跨界收藏（艺术+科技）双重需求'}
+  ];
+
+  var traits={
+    '🔥':['热烈如火','能量满格','天生的主角'],
+    '🌊':['深沉感性','暗流涌动','包容万物'],
+    '🌙':['月亮的背面','独处的浪漫','在暗处发光'],
+    '⚡':['灵感闪电','不可预测','劈开平庸'],
+    '🌸':['易碎的美','温柔的力量','裂缝里开花'],
+    '🖤':['黑色诗意','拒绝解释','优雅的疏离'],
+    '🍀':['幸运体质','野蛮生长','春天的人格化'],
+    '💫':['散落的星光','不属于这个维度','灵性碎片'],
+    '🎸':['摇滚灵魂','不羁的节奏','用声音画画'],
+    '🐱':['猫系人格','慵懒且致命','柔软有爪'],
+    '🍜':['人间烟火','胃和心都温暖','治愈系存在'],
+    '🦋':['破茧成蝶','轻盈自由','不可捕捉的美']
+  };
+
+  var descTemplates=[
+    '艺术家为「{name}」创作了这幅卡通肖像。{t1}、{t2}与{t3}三重特质在画面中奇妙地共存——{t1}是眼神，{t2}是微笑的弧度，{t3}是整体散发的气场。这是一幅让人看了会笑的肖像。',
+    '这幅{styleName}风格的肖像捕捉到了{name}最迷人的矛盾：既{t1}，又{t2}，但最终是{t3}。艺术家精准地找到了那个只属于{name}的平衡点。',
+    '创作完成后，艺术家说："{name}是我画过最有趣的人——你永远猜不到下一秒是{t1}还是{t2}，但底色一定是{t3}。"'
+  ];
+
+  function fmt(n){return n.toLocaleString('en-US')}
+  function rpick(arr,seed){return arr[seed%arr.length]}
+
+  document.getElementById('btn-generate').addEventListener('click',function(){
+    var name=document.getElementById('input-name').value.trim();
+    if(!name){alert('请输入你的名字');return}
+    if(selectedEmojis.length<3){alert('请选3个Emoji');return}
+
+    showPage('page-loading');
+
+    // 构建DiceBear URL
+    var seed=hash(name);
+    var opts=emojiOptions[selectedEmojis[0]]||emojiOptions['🌸'];
+    var opts2=emojiOptions[selectedEmojis[1]]||emojiOptions['💫'];
+    var opts3=emojiOptions[selectedEmojis[2]]||emojiOptions['🦋'];
+
+    var hairColor=rpick(opts.hairColor,seed);
+    var skinColor=rpick(opts.skinColor,seed+1);
+    var clothingColor=rpick(opts2.clothingColor,seed+2);
+    var bgColor=rpick(opts3.backgroundColor,seed+3).replace('#','');
+
+    var avatarUrl='https://api.dicebear.com/9.x/'+selectedStyle+'/svg'+
+      '?seed='+encodeURIComponent(name)+
+      '&hairColor='+hairColor+
+      '&skinColor='+skinColor+
+      '&clothingColor='+clothingColor+
+      '&backgroundColor='+bgColor;
+
+    // 价格
+    var priceRef=rpick(priceBases,seed+selectedStyle.length);
+    var adj=(name.length*seed)%7000-3000;
+    var low=Math.max(1000,priceRef.min+adj);
+    var high=Math.max(low+2000,priceRef.max+adj*2);
+
+    // 特质描述
+    var t1=rpick(traits[selectedEmojis[0]]||['独特','有趣','神秘'],seed);
+    var t2=rpick(traits[selectedEmojis[1]]||['独特','有趣','神秘'],seed+1);
+    var t3=rpick(traits[selectedEmojis[2]]||['独特','有趣','神秘'],seed+2);
+
+    var styleName=styleNames[selectedStyle];
+
+    // 作品名
+    var titles=['《'+name+'的卡通肖像》','《'+t1+'的'+name+'》','《亲爱的'+name+'》','《'+name+'·'+styleName+'》'];
+    var title=rpick(titles,seed);
+
+    var desc=rpick(descTemplates,seed+2)
+      .replace(/\{name\}/g,name).replace(/\{t1\}/g,t1).replace(/\{t2\}/g,t2).replace(/\{t3\}/g,t3)
+      .replace(/\{styleName\}/g,styleName);
+
+    var allTags=[name,selectedStyle,styleName,t1,t2,t3,'卡通肖像'];
+    var tagsHtml='';for(var i=0;i<Math.min(5,allTags.length);i++){tagsHtml+='<span class="tag">#'+allTags[i]+'</span>'}
+
+    var lotNum='LOT '+(100+seed%900);
+    var months=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+
+    setTimeout(function(){
+      var html='<div class="avatar-section">'+
+        '<img class="avatar-img" src="'+avatarUrl+'" alt="'+name+'" onload="this.style.opacity=1" style="opacity:0;transition:opacity .3s">'+
+        '<div class="avatar-label">'+title+'</div>'+
+        '<div class="avatar-sub">'+styleName+' · DiceBear 开源引擎</div>'+
+      '</div>'+
+      '<div class="info-section">'+
+        '<div class="lot">'+lotNum+' · '+months[seed%12]+' 2026 拍卖</div>'+
+        '<div class="estimate-box">'+
+          '<div class="estimate-label">估 价</div>'+
+          '<div class="estimate-price">USD '+fmt(low)+' — '+fmt(high)+'</div>'+
+          '<div class="estimate-note">'+priceRef.note+'</div>'+
+        '</div>'+
+        '<div class="desc-text">'+desc+'</div>'+
+        '<div class="tags">'+tagsHtml+'</div>'+
+        '<div class="btn-row">'+
+          '<button class="btn btn-pink" id="btn-download">💾 下载头像</button>'+
+          '<button class="btn btn-purple" id="btn-share">📤 分享</button>'+
+          '<button class="btn btn-gray" id="btn-redo">🔄 重来</button>'+
+        '</div>'+
+      '</div>';
+
+      document.getElementById('result-content').innerHTML=html;
+      showPage('page-result');
+
+      // Download avatar as PNG
+      document.getElementById('btn-download').addEventListener('click',function(){
+        var img=document.querySelector('.avatar-img');
+        var canvas=document.createElement('canvas');canvas.width=400;canvas.height=400;
+        var ctx=canvas.getContext('2d');
+        // Draw white background
+        ctx.fillStyle='#ffffff';ctx.fillRect(0,0,400,400);
+        // Draw rounded clip
+        ctx.beginPath();ctx.arc(200,200,190,0,Math.PI*2);ctx.clip();
+        // Get SVG as image
+        var tmpImg=new Image();tmpImg.crossOrigin='anonymous';
+        tmpImg.onload=function(){
+          ctx.drawImage(tmpImg,10,10,380,380);
+          var link=document.createElement('a');
+          link.download='我的卡通肖像_'+name+'.png';
+          link.href=canvas.toDataURL('image/png');
+          link.click();
+        };
+        tmpImg.src=img.src;
+      });
+
+      document.getElementById('btn-share').addEventListener('click',function(){
+        var text='🎨 我在AI拍卖行生成了专属卡通肖像！\n\n'+title+'\n估价：USD '+fmt(low)+'-'+fmt(high)+'\n\n你也来生成→';
+        if(navigator.share){navigator.share({title:'AI卡通拍卖行',text:text}).catch(function(){})}
+        else{navigator.clipboard.writeText(text).then(function(){alert('文案已复制！去小红书发布吧 ✨')})}
+      });
+
+      document.getElementById('btn-redo').addEventListener('click',function(){showPage('page-home')});
+    },1800);
+  });
+
+  function showPage(id){
+    ['page-home','page-loading','page-result'].forEach(function(p){document.getElementById(p).classList.remove('active')});
+    document.getElementById(id).classList.add('active');
+  }
+
+  console.log('✅ AI卡通拍卖行已就绪 · DiceBear引擎');
+})();
+</script>
+</body>
+</html>
